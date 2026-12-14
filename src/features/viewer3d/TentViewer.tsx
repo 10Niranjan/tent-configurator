@@ -5,25 +5,15 @@ import {
   useGLTF,
   useProgress,
 } from '@react-three/drei'
-import { Canvas, useThree } from '@react-three/fiber'
+import { Canvas, type ThreeEvent } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import {
-  Box3,
-  CanvasTexture,
-  DoubleSide,
-  Mesh,
-  MeshStandardMaterial,
-  NeutralToneMapping,
-  type Object3D,
-  SRGBColorSpace,
-  Vector3,
-  type Texture,
-} from 'three'
-import { useSize } from '@/app/design-store'
+import { Box3, DoubleSide, Mesh, NeutralToneMapping, Vector3 } from 'three'
+import { select, useSize } from '@/app/design-store'
 import { useUi } from '@/app/ui-store'
+import { partAt } from '@/core/geometry'
 import { canopyTent, SIZE_IDS, SIZES, type SizeId } from '@/products/canopy-tent/definition'
 import { LoadingBar } from './LoadingBar'
-import { drawPartMap } from './partMap'
+import { useFabric } from './use-fabric'
 
 const VIEWS = Object.fromEntries(canopyTent.cameraViews.map((view) => [view.id, view.position]))
 
@@ -31,7 +21,8 @@ const VIEWS = Object.fromEntries(canopyTent.cameraViews.map((view) => [view.id, 
 // instead of zooming each tent to fill the view.
 const FRAME = Math.max(...SIZE_IDS.map((id) => SIZES[id].width))
 
-export default function TentViewer() {
+/** `mini` is the corner preview: no camera controls and no clicks, it only shows the design. */
+export default function TentViewer({ mini = false }: { mini?: boolean }) {
   const size = useSize()
 
   useEffect(() => {
@@ -49,15 +40,15 @@ export default function TentViewer() {
       >
         <Studio />
         <Suspense fallback={null}>
-          <Tent size={size} />
+          <Tent size={size} mini={mini} />
         </Suspense>
       </Canvas>
-      <ModelProgress label={`Loading the ${SIZES[size].label} tent`} />
+      <ModelProgress label={mini ? 'Loading 3D' : `Loading the ${SIZES[size].label} tent`} />
     </div>
   )
 }
 
-function Tent({ size }: { size: SizeId }) {
+function Tent({ size, mini }: { size: SizeId; mini: boolean }) {
   const { scene } = useGLTF(SIZES[size].model, false)
 
   useLayoutEffect(() => {
@@ -69,7 +60,7 @@ function Tent({ size }: { size: SizeId }) {
     })
   }, [scene])
 
-  useDebugMap(scene, size)
+  useFabric(scene, size)
 
   const fit = useMemo(() => {
     const box = new Box3().setFromObject(scene)
@@ -89,50 +80,51 @@ function Tent({ size }: { size: SizeId }) {
   return (
     <>
       <group scale={fit.scale}>
-        <primitive object={scene} position={fit.offset} />
+        <primitive
+          object={scene}
+          position={fit.offset}
+          onClick={mini ? undefined : (e: ThreeEvent<MouseEvent>) => pickPart(e, size)}
+          onPointerMove={mini ? undefined : (e: ThreeEvent<PointerEvent>) => hoverPart(e, size)}
+          onPointerOut={mini ? undefined : (e: ThreeEvent<PointerEvent>) => setCursor(e, '')}
+        />
       </group>
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <planeGeometry args={[FRAME * 6, FRAME * 6]} />
         <shadowMaterial opacity={0.22} />
       </mesh>
-      <CameraRig width={fit.width} height={fit.height} />
+      <CameraRig width={fit.width} height={fit.height} enabled={!mini} />
     </>
   )
 }
 
-/** With Debug on, swaps the fabric's print for the part map; the original comes back after. */
-function useDebugMap(scene: Object3D, size: SizeId) {
-  const debug = useUi((s) => s.debug)
-  const invalidate = useThree((s) => s.invalidate)
-
-  useEffect(() => {
-    if (!debug) return
-    const fabric: MeshStandardMaterial[] = []
-    scene.traverse((node) => {
-      if (!(node instanceof Mesh)) return
-      for (const material of [node.material].flat()) {
-        if (material instanceof MeshStandardMaterial && material.name === 'fabric_Mat') fabric.push(material)
-      }
-    })
-    const texture = new CanvasTexture(drawPartMap(canopyTent.parts, SIZES[size].outlines))
-    texture.flipY = false
-    texture.colorSpace = SRGBColorSpace
-    texture.anisotropy = 8
-    const originals = new Map<MeshStandardMaterial, Texture | null>()
-    for (const material of fabric) {
-      originals.set(material, material.map)
-      material.map = texture
-    }
-    invalidate()
-    return () => {
-      for (const [material, map] of originals) material.map = map
-      texture.dispose()
-      invalidate()
-    }
-  }, [debug, scene, size, invalidate])
+// The nearest hit decides: a click that lands on the frame first doesn't select the fabric behind it.
+function partUnder(e: ThreeEvent<PointerEvent | MouseEvent>, size: SizeId) {
+  e.stopPropagation()
+  const material = (e.object as Mesh).material
+  if (!e.uv || [material].flat()[0]?.name !== 'fabric_Mat') return null
+  return partAt(SIZES[size].outlines, e.uv.x, e.uv.y)
 }
 
-function CameraRig({ width, height }: { width: number; height: number }) {
+function pickPart(e: ThreeEvent<MouseEvent>, size: SizeId) {
+  // A click at the end of an orbit drag isn't a pick.
+  if (e.delta > 4) return
+  const part = partUnder(e, size)
+  if (part) {
+    select(part)
+    useUi.setState({ colorTarget: null })
+  }
+}
+
+function hoverPart(e: ThreeEvent<PointerEvent>, size: SizeId) {
+  setCursor(e, partUnder(e, size) ? 'pointer' : '')
+}
+
+function setCursor(e: ThreeEvent<PointerEvent>, cursor: string) {
+  const canvas = e.nativeEvent.target
+  if (canvas instanceof HTMLElement) canvas.style.cursor = cursor
+}
+
+function CameraRig({ width, height, enabled }: { width: number; height: number; enabled: boolean }) {
   const controls = useRef<CameraControls>(null)
   const view = useUi((s) => s.camera)
   const firstMove = useRef(true)
@@ -158,6 +150,7 @@ function CameraRig({ width, height }: { width: number; height: number }) {
     <CameraControls
       ref={controls}
       makeDefault
+      enabled={enabled}
       minDistance={reach * 1.1}
       maxDistance={reach * 5}
       maxPolarAngle={Math.PI / 2 - 0.06}
