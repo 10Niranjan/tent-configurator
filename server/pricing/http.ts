@@ -1,5 +1,5 @@
 import { catalog } from './catalog.ts'
-import { quote } from './engine.ts'
+import { quote, variantOptions } from './engine.ts'
 
 /** The one place a price request is answered; the dev server and the Vercel function both call it. */
 export function answerPriceRequest(body: string): { status: number; json: unknown } {
@@ -16,4 +16,11 @@ export function answerPriceRequest(body: string): { status: number; json: unknow
   const result = quote(catalog, request)
   if (result.ok) return { status: 200, json: result }
   return { status: result.error.code === 'unavailable' ? 422 : 400, json: result }
+}
+
+export function answerVariantRequest(id: string | null): { status: number; json: unknown } {
+  const variantId = Number(id)
+  const found = Number.isSafeInteger(variantId) ? variantOptions(catalog, variantId) : null
+  if (found) return { status: 200, json: { ok: true, ...found } }
+  return { status: 404, json: { ok: false, error: { code: 'unknown-variant', message: 'There\'s no variant with that id.' } } }
 }

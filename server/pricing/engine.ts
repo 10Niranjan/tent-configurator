@@ -13,7 +13,9 @@ export interface QuoteLine {
   /** How the amount was worked out, when that isn't obvious from the label. */
   note?: string
   amount: number
+  /** The store variant this line is bought as; fee lines use the fee variant in `quantity`. */
   variantId?: number
+  quantity?: number
 }
 
 export type Quote =
@@ -56,7 +58,9 @@ export function quote(catalog: Catalog, request: unknown): Quote {
     lines.push({ id: key, label: wall.title, amount: wall.price, variantId: wall.id })
   }
 
-  const { fees } = catalog
+  const { fees, feeVariant } = catalog
+  const fee = (amount: number) =>
+    amount ? { variantId: feeVariant.id, quantity: amount / feeVariant.price } : {}
   if (design.printedParts > 0) {
     const extra = Math.max(0, design.printedParts - fees.freePrintedParts)
     lines.push({
@@ -66,6 +70,7 @@ export function quote(catalog: Catalog, request: unknown): Quote {
         ? `First ${fees.freePrintedParts} included, then ${money(fees.perPrintedPart)} a part`
         : `Up to ${fees.freePrintedParts} parts included`,
       amount: extra * fees.perPrintedPart,
+      ...fee(extra * fees.perPrintedPart),
     })
   }
   if (design.logos > 0) {
@@ -77,6 +82,7 @@ export function quote(catalog: Catalog, request: unknown): Quote {
         ? `First ${plural(fees.freeLogos, 'image')} included, then ${money(fees.perLogo)} an image`
         : `${plural(fees.freeLogos, 'image')} included`,
       amount: extra * fees.perLogo,
+      ...fee(extra * fees.perLogo),
     })
   }
 
@@ -104,6 +110,15 @@ function checkRequest(request: unknown): string | null {
     if (!Number.isInteger(n) || (n as number) < 0 || (n as number) > 1000) {
       return `“design.${key}” must be a whole number from 0 to 1000.`
     }
+  }
+  return null
+}
+
+/** The choices a store variant stands for, so a shop page can open the designer on the variant it shows. */
+export function variantOptions(catalog: Catalog, variantId: number) {
+  for (const [productId, product] of Object.entries(catalog.products)) {
+    const found = product.variants.find((v) => v.id === variantId)
+    if (found) return { productId, options: found.options }
   }
   return null
 }

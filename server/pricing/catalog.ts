@@ -13,6 +13,11 @@ export interface Catalog {
   currency: string
   products: Record<string, { title: string; variants: Variant[] }>
   addOns: Record<string, { title: string; variants: Variant[] }>
+  /**
+   * Shopify can't take a price from the browser, so printing and artwork fees are bought as this
+   * $1 variant in the right quantity (the usual "fee product" pattern).
+   */
+  feeVariant: Variant
   fees: {
     freePrintedParts: number
     perPrintedPart: number
@@ -99,6 +104,7 @@ export const catalog: Catalog = {
       ),
     },
   },
+  feeVariant: variant('ct-fee', 'Customization fee', 100, {}),
   fees: { freePrintedParts: 2, perPrintedPart: 1500, freeLogos: 1, perLogo: 1000 },
   unavailable: [
     {

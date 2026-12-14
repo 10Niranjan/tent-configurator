@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { catalog } from './catalog.ts'
-import { quote, type QuoteRequest } from './engine.ts'
-import { answerPriceRequest } from './http.ts'
+import { quote, variantOptions, type QuoteRequest } from './engine.ts'
+import { answerPriceRequest, answerVariantRequest } from './http.ts'
 
 const request = (changes: Partial<QuoteRequest['options']> = {}, design = { printedParts: 0, logos: 0 }): QuoteRequest => ({
   productId: 'canopy-tent',
@@ -86,4 +86,29 @@ test('the HTTP answer uses the right status codes', () => {
   assert.equal(answerPriceRequest('{').status, 400)
   assert.equal(answerPriceRequest(JSON.stringify(request())).status, 200)
   assert.equal(answerPriceRequest(JSON.stringify(request({ sideWalls: '3-single', halfWalls: 'double' }))).status, 422)
+})
+
+test('fees are bought as the $1 fee variant in the right quantity', () => {
+  const q = quote(catalog, request({}, { printedParts: 5, logos: 3 }))
+  assert.ok(q.ok)
+  const fees = q.lines.filter((l) => l.variantId === catalog.feeVariant.id)
+  assert.deepEqual(
+    fees.map((l) => l.quantity),
+    [45, 20],
+  )
+  const free = quote(catalog, request({}, { printedParts: 1, logos: 1 }))
+  assert.ok(free.ok)
+  assert.equal(free.lines.filter((l) => l.variantId === catalog.feeVariant.id).length, 0)
+})
+
+test('a variant id turns back into its options', () => {
+  const q = quote(catalog, request({ size: '6.5x6.5', frame: 'canopy' }))
+  assert.ok(q.ok)
+  assert.deepEqual(variantOptions(catalog, q.variantId), {
+    productId: 'canopy-tent',
+    options: { size: '6.5x6.5', frame: 'canopy' },
+  })
+  assert.equal(variantOptions(catalog, catalog.feeVariant.id), null)
+  assert.equal(answerVariantRequest('abc').status, 404)
+  assert.equal(answerVariantRequest(String(q.variantId)).status, 200)
 })
