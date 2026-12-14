@@ -155,10 +155,16 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   const listKey = list.map(item => item.value).join('|');
   useLayoutEffect(() => {
     measure();
+    // StrictMode re-subscribes the clip-path transform after this effect has already set the
+    // edges, so the thumb would cover every segment in dev. Measuring again next frame fixes it.
+    const frame = requestAnimationFrame(measure);
     const observer = new ResizeObserver(measure);
     if (trackRef.current) observer.observe(trackRef.current);
     if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(measure);
-    return () => observer.disconnect();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey, size, inset, equalSlots]);
 
