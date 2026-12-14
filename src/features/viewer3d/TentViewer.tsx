@@ -5,18 +5,24 @@ import {
   useGLTF,
   useProgress,
 } from '@react-three/drei'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import {
   Box3,
+  CanvasTexture,
   DoubleSide,
   Mesh,
+  MeshStandardMaterial,
   NeutralToneMapping,
+  type Object3D,
+  SRGBColorSpace,
   Vector3,
+  type Texture,
 } from 'three'
 import { useUi } from '@/app/ui-store'
 import { canopyTent, SIZE_IDS, SIZES, type SizeId } from '@/products/canopy-tent/definition'
 import { LoadingBar } from './LoadingBar'
+import { drawPartMap } from './partMap'
 
 const VIEWS = Object.fromEntries(canopyTent.cameraViews.map((view) => [view.id, view.position]))
 
@@ -62,6 +68,8 @@ function Tent({ size }: { size: SizeId }) {
     })
   }, [scene])
 
+  useDebugMap(scene, size)
+
   const fit = useMemo(() => {
     const box = new Box3().setFromObject(scene)
     const extent = box.getSize(new Vector3())
@@ -89,6 +97,38 @@ function Tent({ size }: { size: SizeId }) {
       <CameraRig width={fit.width} height={fit.height} />
     </>
   )
+}
+
+/** With Debug on, swaps the fabric's print for the part map; the original comes back after. */
+function useDebugMap(scene: Object3D, size: SizeId) {
+  const debug = useUi((s) => s.debug)
+  const invalidate = useThree((s) => s.invalidate)
+
+  useEffect(() => {
+    if (!debug) return
+    const fabric: MeshStandardMaterial[] = []
+    scene.traverse((node) => {
+      if (!(node instanceof Mesh)) return
+      for (const material of [node.material].flat()) {
+        if (material instanceof MeshStandardMaterial && material.name === 'fabric_Mat') fabric.push(material)
+      }
+    })
+    const texture = new CanvasTexture(drawPartMap(canopyTent.parts, SIZES[size].outlines))
+    texture.flipY = false
+    texture.colorSpace = SRGBColorSpace
+    texture.anisotropy = 8
+    const originals = new Map<MeshStandardMaterial, Texture | null>()
+    for (const material of fabric) {
+      originals.set(material, material.map)
+      material.map = texture
+    }
+    invalidate()
+    return () => {
+      for (const [material, map] of originals) material.map = map
+      texture.dispose()
+      invalidate()
+    }
+  }, [debug, scene, size, invalidate])
 }
 
 function CameraRig({ width, height }: { width: number; height: number }) {
