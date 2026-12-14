@@ -6,6 +6,8 @@ export interface GlideSelectOption {
   value: string;
   label: ReactNode;
   tag?: string;
+  /** Shown, and reachable with the keyboard, but can't be picked. */
+  disabled?: boolean;
 }
 
 export interface GlideSelectProps {
@@ -106,13 +108,22 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
     if (!el || !root) return;
     const r = root.getBoundingClientRect();
     const need = el.offsetHeight + MENU_GAP;
-    setSide(
+    const next =
       placement === 'bottom' && r.bottom + need > window.innerHeight
         ? 'top'
         : placement === 'top' && r.top - need < 0
           ? 'bottom'
-          : placement
-    );
+          : placement;
+    setSide(next);
+    // Fixed to the viewport, so a scrolling panel around the select can't clip the menu.
+    Object.assign(el.style, {
+      position: 'fixed',
+      minWidth: `${r.width}px`,
+      left: `${align === 'left' ? r.left : r.right - el.offsetWidth}px`,
+      top: `${next === 'bottom' ? r.bottom + MENU_GAP : r.top - MENU_GAP - el.offsetHeight}px`,
+      right: 'auto',
+      bottom: 'auto'
+    });
     el.style.transitionDuration = instant.current ? '0ms' : '';
     el.dataset.state = 'closed';
     void el.offsetHeight;
@@ -168,6 +179,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
       close('instant');
       return;
     }
+    if (it.disabled) return;
     if (it.value !== current) {
       if (value === undefined) setInner(it.value);
       onChange?.(it.value, it);
@@ -209,8 +221,18 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
     const onDown = (e: PointerEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) close('pop');
     };
+    // A fixed menu would float away from its select once the page under it scrolls.
+    const onMove = (e: Event) => {
+      if (!menuRef.current?.contains(e.target as Node)) close('instant');
+    };
     document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
+    document.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('scroll', onMove, true);
+      window.removeEventListener('resize', onMove);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
   useEffect(() => {
@@ -352,8 +374,9 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
                 id={`${id}-${i}`}
                 role="option"
                 aria-selected={i === selected}
+                aria-disabled={it.disabled || undefined}
                 data-index={i}
-                className="relative z-[1] flex cursor-pointer items-center gap-2 pr-2 pl-2.5 select-none [-webkit-tap-highlight-color:transparent] [height:var(--gs-row)] [border-radius:var(--gs-inner-radius)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_150ms_ease] aria-selected:[background:color-mix(in_srgb,var(--gs-highlight)_60%,transparent)] group-data-[live]/list:aria-selected:bg-transparent"
+                className="relative z-[1] flex cursor-pointer aria-disabled:cursor-default aria-disabled:opacity-45 items-center gap-2 pr-2 pl-2.5 select-none [-webkit-tap-highlight-color:transparent] [height:var(--gs-row)] [border-radius:var(--gs-inner-radius)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_150ms_ease] aria-selected:[background:color-mix(in_srgb,var(--gs-highlight)_60%,transparent)] group-data-[live]/list:aria-selected:bg-transparent"
               >
                 <span className="min-w-0 flex-1 truncate font-medium">{it.label}</span>
                 {showTags && it.tag ? (
