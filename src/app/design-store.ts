@@ -56,10 +56,12 @@ export function setOption(id: string, value: string) {
   change((config) => (config.options[id] === value ? config : { ...config, options: { ...config.options, [id]: value } }))
 }
 
-/** `target` is a part id or a group id such as "all". "All parts" also recolours the seams. */
+/** The parts a part id or a group id such as "valances" stands for. */
+export const partsOf = (target: string) => product.groups.find((g) => g.id === target)?.parts ?? [target]
+
+/** `target` is a part id or a group id. "All parts" also recolours the seams. */
 export function setColor(target: string, color: string) {
-  const group = product.groups.find((g) => g.id === target)
-  const partIds = group ? group.parts : [target]
+  const partIds = partsOf(target)
   change((config) => {
     const parts = { ...config.parts }
     for (const id of partIds) parts[id] = { ...parts[id], color }
@@ -67,10 +69,14 @@ export function setColor(target: string, color: string) {
   })
 }
 
-/** Back to a blank part: no layers, the base colour. */
-export function clearPart(partId: string) {
-  change((config) => ({ ...config, parts: { ...config.parts, [partId]: { color: config.baseColor, layers: [] } } }))
-  useDesign.setState({ layer: null })
+/** Back to blank parts: no layers, the base colour. `target` is a part id or a group id. */
+export function clearParts(target: string) {
+  change((config) => {
+    const parts = { ...config.parts }
+    for (const id of partsOf(target)) parts[id] = { color: config.baseColor, layers: [] }
+    return { ...config, parts }
+  })
+  keepSelectionValid()
 }
 
 // Layers. New layers go in the middle of the selected part, on top, and become selected.
@@ -84,8 +90,9 @@ function addLayer(layer: Layer, asset?: Asset) {
   useDesign.setState({ layer: layer.id })
 }
 
-export function addImage(asset: Asset) {
-  const layer: ImageLayer = { id: newId(), type: 'image', assetId: newId(), x: 0.5, y: 0.5, width: 0.5, rotation: 0 }
+/** `at` is a spot on the selected part, for files dropped onto the sheet. */
+export function addImage(asset: Asset, at = { x: 0.5, y: 0.5 }) {
+  const layer: ImageLayer = { id: newId(), type: 'image', assetId: newId(), ...at, width: 0.5, rotation: 0 }
   addLayer(layer, asset)
 }
 
@@ -99,7 +106,7 @@ export function addText(text = 'Your text') {
     id: newId(),
     type: 'text',
     text,
-    font: product.fonts[0],
+    font: product.fonts[0].name,
     size: 0.2,
     color: '#2D2926',
     bold: false,

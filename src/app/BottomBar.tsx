@@ -8,10 +8,8 @@ import WarmTooltip, { WarmTooltipGroup } from '@/components/bits/WarmTooltip'
 import { Button } from '@/components/ui/button'
 import { canopyTent } from '@/products/canopy-tent/definition'
 import { redo, undo, useDesign } from './design-store'
-import { useUi } from './ui-store'
+import { useUi, ZOOM_MAX, ZOOM_MIN, zoomTo } from './ui-store'
 
-const ZOOM_MIN = 25
-const ZOOM_MAX = 400
 const ZOOM_STEP = 25
 
 const isMac = navigator.userAgent.includes('Mac')
@@ -19,10 +17,6 @@ const UNDO_KEYS = isMac ? '⌘Z' : 'Ctrl+Z'
 const REDO_KEYS = isMac ? '⇧⌘Z' : 'Ctrl+Y'
 
 const CAMERA_VIEWS = canopyTent.cameraViews.map(({ id, label }) => ({ value: id, label }))
-
-function setZoom(zoom: number) {
-  useUi.setState({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom)) })
-}
 
 export function BottomBar() {
   const zoom = useUi((s) => s.zoom)
@@ -49,7 +43,7 @@ export function BottomBar() {
           />
         ) : (
           <div className="mx-auto flex items-center gap-1">
-            <IconButton label="Zoom out" icon={MinusSignIcon} onClick={() => setZoom(zoom - ZOOM_STEP)} />
+            <IconButton label="Zoom out" icon={MinusSignIcon} onClick={() => zoomTo(zoom - ZOOM_STEP)} />
             <ElasticSlider
               ariaLabel="Zoom"
               value={zoom}
@@ -57,7 +51,7 @@ export function BottomBar() {
               maxValue={ZOOM_MAX}
               isStepped
               stepSize={5}
-              onChange={setZoom}
+              onChange={zoomTo}
               formatValue={(value) => `${value}%`}
               leftIcon={null}
               rightIcon={null}
@@ -66,11 +60,11 @@ export function BottomBar() {
               activeThickness={8}
               style={{ width: 160 }}
             />
-            <IconButton label="Zoom in" icon={PlusSignIcon} onClick={() => setZoom(zoom + ZOOM_STEP)} />
+            <IconButton label="Zoom in" icon={PlusSignIcon} onClick={() => zoomTo(zoom + ZOOM_STEP)} />
             <output className="w-11 text-right text-xs text-ink-muted" aria-label="Zoom level">
               {zoom}%
             </output>
-            <Button variant="ghost" size="sm" onClick={() => setZoom(100)}>
+            <Button variant="ghost" size="sm" onClick={() => zoomTo(100)}>
               Fit
             </Button>
           </div>
