@@ -33,6 +33,8 @@ export interface OptionDef {
   id: string
   label: string
   choices: { value: string; label: string }[]
+  /** The first choice when left out. */
+  default?: string
 }
 
 export interface CameraView {
