@@ -124,6 +124,12 @@ export const canopyTent: ProductDefinition = {
       ],
     },
   ],
+  unavailable: [
+    {
+      when: { sideWalls: ['3-single', '3-double'], halfWalls: ['single', 'double'] },
+      reason: 'Half walls need two open sides, so they can’t go with 3 side walls.',
+    },
+  ],
   baseColor: '#F1B241',
   pantone: PANTONE,
   swatches: ['White', 'Black C', '185 C', '021 C', '123 C', '355 C', '300 C', '286 C', '2685 C', 'Cool Gray 7 C'],

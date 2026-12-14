@@ -51,6 +51,11 @@ export interface ProductDefinition {
   groups: PartGroup[]
   sizes: SizeDef[]
   options: OptionDef[]
+  /**
+   * Choices that can't be ordered together, so the UI can disable them. The price API keeps its
+   * own copy of the rule and has the last word.
+   */
+  unavailable: { when: Record<string, string[]>; reason: string }[]
   /** Colour of the seams and gaps between parts, and of every part until it's changed. */
   baseColor: string
   /** Pantone Solid Coated names with their usual sRGB values. */
