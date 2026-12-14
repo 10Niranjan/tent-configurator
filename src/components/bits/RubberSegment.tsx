@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
+import { animate, motion, useMotionValue, useReducedMotion, type MotionValue } from 'motion/react';
 
 export type RubberSegmentSize = 'sm' | 'md' | 'lg';
 export type RubberSegmentItem = string | { value: string; label: ReactNode; icon?: ReactNode };
@@ -122,9 +122,18 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   const edgeR = useMotionValue(0);
   const innerW = useMotionValue(0);
   const thumbRadius = Math.max(0, radius - inset);
-  const clipPath = useTransform(
-    () => `inset(0 ${Math.max(0, innerW.get() - edgeR.get())}px 0 ${Math.max(0, edgeL.get())}px round ${thumbRadius}px)`
-  );
+  // A plain value repainted on every edge change, instead of useTransform: under StrictMode the
+  // transform lost its subscription and the thumb covered every segment until the first click.
+  const clipPath = useMotionValue('inset(0 100% 0 0)');
+  useEffect(() => {
+    const paint = () =>
+      clipPath.set(
+        `inset(0 ${Math.max(0, innerW.get() - edgeR.get())}px 0 ${Math.max(0, edgeL.get())}px round ${thumbRadius}px)`
+      );
+    paint();
+    const offs = [edgeL, edgeR, innerW].map(v => v.on('change', paint));
+    return () => offs.forEach(off => off());
+  });
 
   const t = (seconds: number) => seconds / speed;
 
@@ -155,16 +164,10 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   const listKey = list.map(item => item.value).join('|');
   useLayoutEffect(() => {
     measure();
-    // StrictMode re-subscribes the clip-path transform after this effect has already set the
-    // edges, so the thumb would cover every segment in dev. Measuring again next frame fixes it.
-    const frame = requestAnimationFrame(measure);
     const observer = new ResizeObserver(measure);
     if (trackRef.current) observer.observe(trackRef.current);
     if (typeof document !== 'undefined' && document.fonts) document.fonts.ready.then(measure);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
+    return () => observer.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listKey, size, inset, equalSlots]);
 
