@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "models": "node scripts/compress-models.mjs",
     "outlines": "node scripts/extract-outlines.mjs",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\" \"server/**/*.test.ts\""
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
