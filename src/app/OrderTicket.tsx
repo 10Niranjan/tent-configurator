@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button'
 import { canopyTent, SIZE_IDS } from '@/products/canopy-tent/definition'
 import { setOption, useConfig } from './design-store'
 import { retryPrice, usePrice, watchPrice } from './price-store'
+import { embedded } from '@/services/embed'
+import { addToCart, openCartPreview, useCheckout } from './shop'
 
 // Short enough for three chips across the sidebar; the full names are on the price lines.
 const FRAMES = [
@@ -44,7 +46,7 @@ export function OrderTicket() {
   )
 
   return (
-    <aside aria-labelledby="order-title" className="flex min-h-0 flex-col border-l bg-white [grid-area:order]">
+    <aside aria-labelledby="order-title" className="flex min-h-0 flex-col overflow-hidden border-l bg-white [grid-area:order]">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5 [scrollbar-width:thin]">
         <h2 id="order-title" className="text-base font-semibold">
           Your order
@@ -77,9 +79,7 @@ export function OrderTicket() {
       {/* The options scroll on short screens; the total never does. */}
       <div className="border-t bg-paper px-5 pt-4 pb-5">
         <PriceTicket />
-        <Button size="lg" className="mt-3 w-full" disabled>
-          Add to cart
-        </Button>
+        <CartButton />
       </div>
     </aside>
   )
@@ -104,6 +104,7 @@ const money = (cents: number, currency: string) =>
 
 function PriceTicket() {
   const { status, quote, problem } = usePrice()
+  const added = useCheckout((s) => s.status === 'added')
   const lines = quote?.lines ?? []
   const stale = status === 'loading'
   const failed = status === 'refused' || status === 'offline'
@@ -124,6 +125,8 @@ function PriceTicket() {
         tilt={false}
         rotate={0}
         disabled
+        // Tearing is the receipt for a successful add to cart, not something to do by hand.
+        torn={added}
         background="#FFFFFF"
         stubBackground="#E8EAED"
         color="#1E2A3B"
@@ -186,5 +189,22 @@ function PriceTicket() {
         </div>
       </TearTicket>
     </section>
+  )
+}
+
+function CartButton() {
+  const ready = usePrice((s) => s.status === 'ready')
+  const status = useCheckout((s) => s.status)
+  if (status === 'added' && !embedded) {
+    return (
+      <Button size="lg" variant="outline" className="mt-3 w-full" onClick={() => openCartPreview()}>
+        See the cart request
+      </Button>
+    )
+  }
+  return (
+    <Button size="lg" className="mt-3 w-full" disabled={!ready || status !== 'idle'} onClick={addToCart}>
+      {status === 'adding' ? 'Adding to cart' : status === 'added' ? 'In the cart' : 'Add to cart'}
+    </Button>
   )
 }

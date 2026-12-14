@@ -514,6 +514,19 @@ const TearTicket: React.FC<TearTicketProps> = ({
   useEffect(() => {
     if (used) {
       const s = sim.current;
+      // Torn from outside through a controlled `torn`: the stub falls away instead of vanishing.
+      if (s.phase === 'idle' && controlled && !instant && !reduce && stubRef.current && geo.ends.length) {
+        const end = geo.ends[0];
+        s.sign = geo.vertical ? 1 : -1;
+        s.hinge = { x: end.x, y: end.y };
+        s.hingeV = end.v;
+        stubRef.current.style.transformOrigin = `${end.x}px ${end.y}px`;
+        s.snapped = geo.bridges.map(() => true);
+        s.snapAt = geo.bridges.map(() => performance.now());
+        Object.assign(s, { vx: 90, vy: -160, spin: 1.8 * s.sign, age: 0, phase: 'drop' });
+        run();
+        return;
+      }
       if (s.phase === 'idle' && stubRef.current) stubRef.current.style.visibility = 'hidden';
       return;
     }

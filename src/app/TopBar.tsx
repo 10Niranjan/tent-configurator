@@ -1,7 +1,9 @@
 import RubberSegment from '@/components/bits/RubberSegment'
 import { Button } from '@/components/ui/button'
 import { SIZES } from '@/products/canopy-tent/definition'
+import { embedded } from '@/services/embed'
 import { useSize } from './design-store'
+import { saveAndClose } from './shop'
 import { useUi, type View } from './ui-store'
 
 const VIEWS = [
@@ -25,8 +27,8 @@ export function TopBar() {
         value={view}
         onChange={(value) => useUi.setState({ view: value as View })}
       />
-      <Button variant="outline" className="justify-self-end">
-        Save
+      <Button variant="outline" className="justify-self-end" onClick={saveAndClose}>
+        {embedded ? 'Save and close' : 'Save'}
       </Button>
     </header>
   )

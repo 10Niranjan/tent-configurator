@@ -203,6 +203,16 @@ function keepSelectionValid() {
   if (layer && !findLayer(h.present, layer)) useDesign.setState({ layer: null })
 }
 
+/** A change that isn't the customer's edit (settings from the shop page, an order id), so no undo step. */
+export function adjust(update: (config: Configuration) => Configuration) {
+  useDesign.setState((s) => ({ history: { ...s.history, present: update(s.history.present) } }))
+}
+
+export function saveNow(): SaveResult {
+  save()
+  return useDesign.getState().saved
+}
+
 // Autosave. Writing a design with images in it takes a moment, so it waits for a pause in
 // editing, and saves straight away when the page is closed.
 
