@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo shop: custom canopy tent</title>
+    <!--
+      A stand-in for a Shopify product page, to try the designer embedded the way a shop would
+      embed it. It plays the part of shopify/configurator.liquid: opens the iframe, checks where
+      messages come from, and answers add-to-cart with a pretend /cart/add.js.
+    -->
+    <style>
+      :root {
+        --ink: #23201c;
+        --muted: #6d665d;
+        --line: #ddd6cb;
+        --paper: #fbf8f3;
+        --accent: #2f5d50;
+        font: 15px/1.5 system-ui, sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      header { padding: 14px 32px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; }
+      header strong { font: 600 18px Georgia, serif; }
+      header span { color: var(--muted); font-size: 13px; }
+      main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; padding: 32px; max-width: 1200px; }
+      .photo { aspect-ratio: 4 / 3; background: #e9e2d6; border-radius: 4px; display: grid; place-items: center; color: var(--muted); }
+      h1 { font: 600 30px/1.2 Georgia, serif; margin: 0 0 6px; }
+      .price { font-size: 22px; margin: 0 0 20px; }
+      .price small { color: var(--muted); font-size: 13px; display: block; }
+      label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+      select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font: inherit; }
+      button { font: inherit; cursor: pointer; }
+      .primary { margin-top: 22px; width: 100%; padding: 12px; border: 0; border-radius: 4px; background: var(--accent); color: #fff; font-weight: 600; }
+      .side h2 { font: 600 16px Georgia, serif; margin: 28px 0 8px; }
+      .side h2:first-child { margin-top: 0; }
+      .cart { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+      .cart li { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+      .empty { color: var(--muted); font-size: 13px; }
+      .log { font: 12px/1.45 ui-monospace, monospace; background: #fff; border: 1px solid var(--line); border-radius: 4px; padding: 8px; height: 220px; overflow: auto; margin: 0; white-space: pre-wrap; }
+      .fail { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 8px; color: var(--muted); }
+      dialog { padding: 0; border: 0; width: calc(100vw - 32px); height: calc(100vh - 32px); max-width: none; max-height: none; border-radius: 6px; }
+      dialog::backdrop { background: rgb(35 32 28 / 0.55); }
+      dialog iframe { border: 0; width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Demo shop</strong>
+      <span>A stand-in product page with the designer embedded. Nothing here is a real store.</span>
+    </header>
+
+    <main>
+      <section>
+        <div class="photo">Product photos</div>
+      </section>
+
+      <section class="side">
+        <h1>Custom printed canopy tent</h1>
+        <p class="price"><span id="price"></span><small id="price-note">Base price, before printing and walls</small></p>
+
+        <label for="size">Size</label>
+        <select id="size">
+          <option value="5x5">5 × 5 ft</option>
+          <option value="6.5x6.5">6.5 × 6.5 ft</option>
+          <option value="8x8" selected>8 × 8 ft</option>
+        </select>
+        <label for="frame">Frame</label>
+        <select id="frame">
+          <option value="standard">Steel frame</option>
+          <option value="canopy">Canopy only</option>
+          <option value="light-up">Light-up frame</option>
+        </select>
+
+        <button class="primary" id="open">Design your canopy</button>
+        <label class="fail"><input type="checkbox" id="fail" /> Make the next add to cart fail</label>
+
+        <h2>Cart</h2>
+        <ul class="cart" id="cart"><li class="empty">Empty</li></ul>
+
+        <h2>Messages from the designer</h2>
+        <pre class="log" id="log"></pre>
+      </section>
+    </main>
+
+    <dialog id="designer" aria-label="Design your canopy">
+      <iframe id="frame-el" title="Canopy designer"></iframe>
+    </dialog>
+
+    <script>
+      // The shop's own variants, as Liquid would print them. Ids match the mock catalog.
+      const VARIANTS = {
+        '5x5': { standard: [44810000001, 519], canopy: [44810000002, 339], 'light-up': [44810000003, 749] },
+        '6.5x6.5': { standard: [44810000004, 599], canopy: [44810000005, 389], 'light-up': [44810000006, 879] },
+        '8x8': { standard: [44810000007, 729], canopy: [44810000008, 469], 'light-up': [44810000009, 1059] },
+      }
+      const $ = (id) => document.getElementById(id)
+      const dialog = $('designer')
+      const frame = $('frame-el')
+      const designerOrigin = location.origin
+      const cart = []
+
+      const variant = () => VARIANTS[$('size').value][$('frame').value]
+      const dollars = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
+      const log = (text) => {
+        const el = $('log')
+        el.textContent += `${new Date().toLocaleTimeString()}  ${text}\n`
+        el.scrollTop = el.scrollHeight
+      }
+      const showPrice = () => {
+        $('price').textContent = dollars(variant()[1])
+        $('price-note').textContent = 'Base price, before printing and walls'
+      }
+      $('size').onchange = $('frame').onchange = showPrice
+      showPrice()
+
+      $('open').onclick = () => {
+        const params = new URLSearchParams({
+          product: 'canopy-tent',
+          variant_id: String(variant()[0]),
+          parent_origin: location.origin,
+        })
+        frame.src = `${designerOrigin}/?${params}`
+        dialog.showModal()
+      }
+
+      const reply = (message) =>
+        frame.contentWindow.postMessage({ source: 'canopy-configurator', ...message }, designerOrigin)
+
+      // What shopify/configurator.liquid does with fetch('/cart/add.js'), done in memory here.
+      function addToCart(items) {
+        const valid =
+          Array.isArray(items) &&
+          items.length > 0 &&
+          items.every((i) => Number.isSafeInteger(i.id) && Number.isInteger(i.quantity) && i.quantity > 0 && i.quantity <= 1000)
+        if (!valid) return { ok: false, message: 'The cart request wasn’t valid.' }
+        if ($('fail').checked) {
+          $('fail').checked = false
+          return { ok: false, message: 'The shop couldn’t reach the cart. Try again.' }
+        }
+        cart.push(...items)
+        const list = $('cart')
+        list.innerHTML = ''
+        for (const item of cart) {
+          const li = document.createElement('li')
+          const notes = Object.entries(item.properties || {}).filter(([k]) => !k.startsWith('_'))
+          li.textContent = `Variant ${item.id} × ${item.quantity}` + (notes.length ? `: ${notes.map(([k, v]) => `${k} ${v}`).join('; ')}` : '')
+          list.append(li)
+        }
+        return { ok: true }
+      }
+
+      addEventListener('message', (event) => {
+        // Only the designer we embedded, from its own origin, is listened to.
+        if (event.origin !== designerOrigin || event.source !== frame.contentWindow) {
+          log(`ignored a message from ${event.origin}`)
+          return
+        }
+        const message = event.data
+        if (!message || message.source !== 'canopy-configurator') return
+        log(`${message.type} ${JSON.stringify({ ...message, source: undefined, type: undefined, items: message.items ? `[${message.items.length} items]` : undefined })}`)
+
+        if (message.type === 'price-changed') {
+          $('price').textContent = dollars(message.total / 100)
+          $('price-note').textContent = 'Your design, with printing and walls'
+        } else if (message.type === 'add-to-cart') {
+          const result = addToCart(message.items)
+          setTimeout(() => reply({ type: 'cart-result', configId: message.configId, ...result }), 400)
+        } else if (message.type === 'close') {
+          dialog.close()
+        }
+      })
+    </script>
+  </body>
+</html>

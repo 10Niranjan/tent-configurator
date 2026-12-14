@@ -1,0 +1,87 @@
+{% comment %}
+  Canopy designer embed: a theme snippet for the product page.
+  Render it with {% render 'configurator', product: product %}.
+
+  The designer runs on its own host in an iframe. It sends messages to this page only (it is
+  given this page's origin), and this page only listens to messages from the designer's origin.
+  When the customer adds to cart, the designer sends the line items and this page posts them to
+  Shopify's AJAX Cart API. Prices always come from the variants in the store, never from the
+  designer: printing and artwork fees are bought as the $1 "Customization fee" variant.
+  The fee quantity does come from the browser, so a live store should re-price each order from
+  its _config_id (an orders/create webhook, or a Shopify cart transform function) before printing.
+{% endcomment %}
+
+{%- assign designer_url = 'https://canopy-designer.example.com' -%}
+{%- assign variant = product.selected_or_first_available_variant -%}
+
+<button type="button" class="button button--primary" data-designer-open>Design your canopy</button>
+
+<dialog class="canopy-designer" data-designer aria-label="Design your canopy">
+  <iframe
+    title="Canopy designer"
+    data-src="{{ designer_url }}/?product=canopy-tent&variant_id={{ variant.id }}&parent_origin={{ request.origin | url_encode }}"
+  ></iframe>
+</dialog>
+
+<style>
+  .canopy-designer { padding: 0; border: 0; width: calc(100vw - 2rem); height: calc(100vh - 2rem); max-width: none; max-height: none; }
+  .canopy-designer iframe { border: 0; width: 100%; height: 100%; display: block; }
+</style>
+
+<script>
+  (() => {
+    const dialog = document.querySelector('[data-designer]');
+    const frame = dialog.querySelector('iframe');
+    const designerOrigin = new URL(frame.dataset.src).origin;
+    const SOURCE = 'canopy-configurator';
+
+    document.querySelector('[data-designer-open]').addEventListener('click', () => {
+      // The variant picker may have changed since the page loaded.
+      const variantId = new URLSearchParams(location.search).get('variant') || '{{ variant.id }}';
+      const url = new URL(frame.dataset.src);
+      url.searchParams.set('variant_id', variantId);
+      frame.src = url;
+      dialog.showModal();
+    });
+
+    const reply = (message) => frame.contentWindow.postMessage({ source: SOURCE, ...message }, designerOrigin);
+
+    const validItems = (items) =>
+      Array.isArray(items) &&
+      items.length > 0 &&
+      items.length <= 10 &&
+      items.every((item) => Number.isSafeInteger(item.id) && Number.isInteger(item.quantity) && item.quantity > 0 && item.quantity <= 1000);
+
+    window.addEventListener('message', async (event) => {
+      if (event.origin !== designerOrigin || event.source !== frame.contentWindow) return;
+      const message = event.data;
+      if (!message || message.source !== SOURCE) return;
+
+      if (message.type === 'close') {
+        dialog.close();
+      } else if (message.type === 'price-changed') {
+        document.dispatchEvent(new CustomEvent('canopy:price', { detail: message }));
+      } else if (message.type === 'add-to-cart') {
+        const { configId, items } = message;
+        if (!validItems(items)) {
+          reply({ type: 'cart-result', configId, ok: false, message: 'The cart request wasn’t valid.' });
+          return;
+        }
+        try {
+          const response = await fetch(`${window.Shopify.routes.root}cart/add.js`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ items }),
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.description || body.message || 'The cart refused the design.');
+          reply({ type: 'cart-result', configId, ok: true });
+          // Themes with a cart drawer listen for this to refresh it.
+          document.dispatchEvent(new CustomEvent('cart:refresh'));
+        } catch (error) {
+          reply({ type: 'cart-result', configId, ok: false, message: error.message });
+        }
+      }
+    });
+  })();
+</script>
