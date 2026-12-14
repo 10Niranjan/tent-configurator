@@ -1,6 +1,7 @@
 import RubberSegment from '@/components/bits/RubberSegment'
 import { Button } from '@/components/ui/button'
 import { SIZES } from '@/products/canopy-tent/definition'
+import { useSize } from './design-store'
 import { useUi, type View } from './ui-store'
 
 const VIEWS = [
@@ -10,7 +11,7 @@ const VIEWS = [
 
 export function TopBar() {
   const view = useUi((s) => s.view)
-  const size = useUi((s) => s.size)
+  const size = useSize()
 
   return (
     <header className="grid grid-cols-[1fr_auto_1fr] items-center border-b bg-paper px-4 py-2.5 [grid-area:top]">

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { LoadingBar } from '@/features/viewer3d/LoadingBar'
 import { SIZES } from '@/products/canopy-tent/definition'
+import { useSize } from './design-store'
 import { useUi } from './ui-store'
 
 const TentViewer = lazy(() => import('@/features/viewer3d/TentViewer'))
@@ -19,7 +20,7 @@ const CROP_MARKS = [
 
 export function Stage() {
   const view = useUi((s) => s.view)
-  const size = useUi((s) => s.size)
+  const size = useSize()
 
   return (
     <main className="relative grid place-items-center overflow-hidden bg-proof [container-type:size] [grid-area:stage]">

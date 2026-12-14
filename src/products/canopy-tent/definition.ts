@@ -88,7 +88,12 @@ export const canopyTent: ProductDefinition = {
   ],
   sizes: Object.values(SIZES),
   options: [
-    { id: 'size', label: 'Size', choices: SIZE_IDS.map((id) => ({ value: id, label: SIZES[id].label })) },
+    {
+      id: 'size',
+      label: 'Size',
+      choices: SIZE_IDS.map((id) => ({ value: id, label: SIZES[id].label })),
+      default: '8x8',
+    },
     {
       id: 'frame',
       label: 'Frame',

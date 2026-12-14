@@ -1,11 +1,12 @@
 import JellyRadio from '@/components/bits/JellyRadio'
 import { Button } from '@/components/ui/button'
-import { SIZE_IDS, type SizeId } from '@/products/canopy-tent/definition'
+import { SIZE_IDS } from '@/products/canopy-tent/definition'
+import { setOption, useSize } from './design-store'
 import { useUi } from './ui-store'
 
 export function OrderTicket() {
   const view = useUi((s) => s.view)
-  const size = useUi((s) => s.size)
+  const size = useSize()
   const previewLabel = view === '2d' ? '3D preview' : '2D layout'
 
   return (
@@ -32,7 +33,7 @@ export function OrderTicket() {
           ariaLabel="Size in feet"
           items={SIZE_IDS.map((id) => ({ value: id, label: id.replaceAll('x', ' × ') }))}
           value={size}
-          onChange={(value) => useUi.setState({ size: value as SizeId })}
+          onChange={(value) => setOption('size', value)}
           swell={0.1}
           className="-ml-[var(--jr-pad-x)]"
         />

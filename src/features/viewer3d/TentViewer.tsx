@@ -19,6 +19,7 @@ import {
   Vector3,
   type Texture,
 } from 'three'
+import { useSize } from '@/app/design-store'
 import { useUi } from '@/app/ui-store'
 import { canopyTent, SIZE_IDS, SIZES, type SizeId } from '@/products/canopy-tent/definition'
 import { LoadingBar } from './LoadingBar'
@@ -31,7 +32,7 @@ const VIEWS = Object.fromEntries(canopyTent.cameraViews.map((view) => [view.id, 
 const FRAME = Math.max(...SIZE_IDS.map((id) => SIZES[id].width))
 
 export default function TentViewer() {
-  const size = useUi((s) => s.size)
+  const size = useSize()
 
   useEffect(() => {
     for (const id of SIZE_IDS) useGLTF.preload(SIZES[id].model, false)

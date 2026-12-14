@@ -7,6 +7,7 @@ import SquishSwitch from '@/components/bits/SquishSwitch'
 import WarmTooltip, { WarmTooltipGroup } from '@/components/bits/WarmTooltip'
 import { Button } from '@/components/ui/button'
 import { canopyTent } from '@/products/canopy-tent/definition'
+import { redo, undo, useDesign } from './design-store'
 import { useUi } from './ui-store'
 
 const ZOOM_MIN = 25
@@ -28,12 +29,14 @@ export function BottomBar() {
   const debug = useUi((s) => s.debug)
   const view = useUi((s) => s.view)
   const camera = useUi((s) => s.camera)
+  const canUndo = useDesign((s) => s.history.past.length > 0)
+  const canRedo = useDesign((s) => s.history.future.length > 0)
 
   return (
     <WarmTooltipGroup>
       <div className="flex items-center gap-1 border-t bg-paper px-2 py-1.5 [grid-area:bar]">
-        <IconButton label="Undo" keys={UNDO_KEYS} icon={UndoIcon} disabled />
-        <IconButton label="Redo" keys={REDO_KEYS} icon={RedoIcon} disabled />
+        <IconButton label="Undo" keys={UNDO_KEYS} icon={UndoIcon} disabled={!canUndo} onClick={undo} />
+        <IconButton label="Redo" keys={REDO_KEYS} icon={RedoIcon} disabled={!canRedo} onClick={redo} />
 
         {view === '3d' ? (
           <RubberSegment
