@@ -1,3 +1,4 @@
+import { centroid } from '@/core/geometry'
 import type { PartDef, PartOutline } from '@/core/types'
 
 const SIZE = 2048
@@ -57,19 +58,4 @@ export function drawPartMap(parts: PartDef[], outlines: Record<string, PartOutli
     ctx.restore()
   })
   return canvas
-}
-
-// Area centroid, so the label sits in the body of a triangle rather than near its long edge.
-function centroid(points: number[]) {
-  let a = 0
-  let x = 0
-  let y = 0
-  for (let i = 0; i < points.length; i += 2) {
-    const j = (i + 2) % points.length
-    const cross = points[i] * points[j + 1] - points[j] * points[i + 1]
-    a += cross
-    x += (points[i] + points[j]) * cross
-    y += (points[i + 1] + points[j + 1]) * cross
-  }
-  return [x / (3 * a), y / (3 * a)]
 }
