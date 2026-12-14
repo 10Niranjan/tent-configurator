@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { LoadingBar } from '@/features/viewer3d/LoadingBar'
-import { SIZES } from '@/products/canopy-tent/sizes'
+import { SIZES } from '@/products/canopy-tent/definition'
 import { useUi } from './ui-store'
 
 const TentViewer = lazy(() => import('@/features/viewer3d/TentViewer'))

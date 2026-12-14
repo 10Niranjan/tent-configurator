@@ -1,6 +1,6 @@
 import JellyRadio from '@/components/bits/JellyRadio'
 import { Button } from '@/components/ui/button'
-import { SIZE_IDS, type SizeId } from '@/products/canopy-tent/sizes'
+import { SIZE_IDS, type SizeId } from '@/products/canopy-tent/definition'
 import { useUi } from './ui-store'
 
 export function OrderTicket() {

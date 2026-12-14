@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "models": "node scripts/compress-models.mjs"
+    "models": "node scripts/compress-models.mjs",
+    "outlines": "node scripts/extract-outlines.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",

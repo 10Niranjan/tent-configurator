@@ -7,20 +7,18 @@ import {
 } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { Box3, DoubleSide, Mesh, NeutralToneMapping, Vector3 } from 'three'
-import { useUi, type CameraView } from '@/app/ui-store'
-import { SIZE_IDS, SIZES, type SizeId } from '@/products/canopy-tent/sizes'
+import {
+  Box3,
+  DoubleSide,
+  Mesh,
+  NeutralToneMapping,
+  Vector3,
+} from 'three'
+import { useUi } from '@/app/ui-store'
+import { canopyTent, SIZE_IDS, SIZES, type SizeId } from '@/products/canopy-tent/definition'
 import { LoadingBar } from './LoadingBar'
 
-// Camera position per view as a multiple of the viewing distance. +z is the front of the tent.
-const VIEWS: Record<CameraView, [number, number, number]> = {
-  orbit: [0.72, 0.55, 0.9],
-  front: [0, 0.3, 1],
-  back: [0, 0.3, -1],
-  left: [-1, 0.3, 0],
-  right: [1, 0.3, 0],
-  top: [0, 1.15, 0.001],
-}
+const VIEWS = Object.fromEntries(canopyTent.cameraViews.map((view) => [view.id, view.position]))
 
 // Every size is framed for the largest tent, so switching sizes shows the real difference
 // instead of zooming each tent to fill the view.

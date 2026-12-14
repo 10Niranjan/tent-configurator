@@ -1,6 +1,6 @@
 import RubberSegment from '@/components/bits/RubberSegment'
 import { Button } from '@/components/ui/button'
-import { SIZES } from '@/products/canopy-tent/sizes'
+import { SIZES } from '@/products/canopy-tent/definition'
 import { useUi, type View } from './ui-store'
 
 const VIEWS = [

@@ -6,7 +6,8 @@ import RubberSegment from '@/components/bits/RubberSegment'
 import SquishSwitch from '@/components/bits/SquishSwitch'
 import WarmTooltip, { WarmTooltipGroup } from '@/components/bits/WarmTooltip'
 import { Button } from '@/components/ui/button'
-import { useUi, type CameraView } from './ui-store'
+import { canopyTent } from '@/products/canopy-tent/definition'
+import { useUi } from './ui-store'
 
 const ZOOM_MIN = 25
 const ZOOM_MAX = 400
@@ -16,14 +17,7 @@ const isMac = navigator.userAgent.includes('Mac')
 const UNDO_KEYS = isMac ? '⌘Z' : 'Ctrl+Z'
 const REDO_KEYS = isMac ? '⇧⌘Z' : 'Ctrl+Y'
 
-const CAMERA_VIEWS: { value: CameraView; label: string }[] = [
-  { value: 'orbit', label: 'Orbit' },
-  { value: 'front', label: 'Front' },
-  { value: 'back', label: 'Back' },
-  { value: 'left', label: 'Left' },
-  { value: 'right', label: 'Right' },
-  { value: 'top', label: 'Top' },
-]
+const CAMERA_VIEWS = canopyTent.cameraViews.map(({ id, label }) => ({ value: id, label }))
 
 function setZoom(zoom: number) {
   useUi.setState({ zoom: Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom)) })
@@ -47,7 +41,7 @@ export function BottomBar() {
             size="sm"
             items={CAMERA_VIEWS}
             value={camera}
-            onChange={(value) => useUi.setState({ camera: value as CameraView })}
+            onChange={(value) => useUi.setState({ camera: value })}
             className="mx-auto"
           />
         ) : (
