@@ -1,8 +1,11 @@
+import JellyRadio from '@/components/bits/JellyRadio'
 import { Button } from '@/components/ui/button'
+import { SIZE_IDS, type SizeId } from '@/products/canopy-tent/sizes'
 import { useUi } from './ui-store'
 
 export function OrderTicket() {
   const view = useUi((s) => s.view)
+  const size = useUi((s) => s.size)
   const previewLabel = view === '2d' ? '3D preview' : '2D layout'
 
   return (
@@ -20,7 +23,19 @@ export function OrderTicket() {
         <h2 id="order-title" className="text-base font-semibold">
           Your order
         </h2>
-        <p className="mt-1 text-ink-muted">Size, frame and walls go here, each with its price.</p>
+        <p className="mt-1 text-ink-muted">Frame and walls go here, each with its price.</p>
+
+        <p className="mt-5 text-xs font-medium text-ink-muted">
+          Size in feet
+        </p>
+        <JellyRadio
+          ariaLabel="Size in feet"
+          items={SIZE_IDS.map((id) => ({ value: id, label: id.replaceAll('x', ' × ') }))}
+          value={size}
+          onChange={(value) => useUi.setState({ size: value as SizeId })}
+          swell={0.1}
+          className="-ml-[var(--jr-pad-x)]"
+        />
       </div>
 
       <div className="border-t border-dashed border-proof p-5">
