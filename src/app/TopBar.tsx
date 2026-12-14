@@ -1,0 +1,30 @@
+import RubberSegment from '@/components/bits/RubberSegment'
+import { Button } from '@/components/ui/button'
+import { useUi, type View } from './ui-store'
+
+const VIEWS = [
+  { value: '2d', label: '2D' },
+  { value: '3d', label: '3D' },
+]
+
+export function TopBar() {
+  const view = useUi((s) => s.view)
+
+  return (
+    <header className="grid grid-cols-[1fr_auto_1fr] items-center border-b bg-paper px-4 py-2.5 [grid-area:top]">
+      <div className="flex items-baseline gap-2.5">
+        <h1 className="text-sm font-semibold">Canopy tent</h1>
+        <span className="text-xl leading-none font-semibold font-stretch-condensed">8 × 8 ft</span>
+      </div>
+      <RubberSegment
+        aria-label="View"
+        items={VIEWS}
+        value={view}
+        onChange={(value) => useUi.setState({ view: value as View })}
+      />
+      <Button variant="outline" className="justify-self-end">
+        Save
+      </Button>
+    </header>
+  )
+}
