@@ -608,7 +608,7 @@ const AnimatedList = ({
                       <span className={LEAD_CLASS}>
                         {entry.image ? (
                           <img
-                            className="block h-full w-full object-cover"
+                            className="block h-full w-full object-contain p-0.5"
                             src={entry.image}
                             alt=""
                             draggable={false}

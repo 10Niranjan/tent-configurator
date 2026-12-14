@@ -1,34 +1,18 @@
 import { ImageUpload01Icon, Layers01Icon, PaintBucketIcon, TextFontIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import { cn } from 'cn'
-import { useRef, type KeyboardEvent } from 'react'
+import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { ColorPanel } from '@/features/panels/ColorPanel'
+import { LayersPanel } from '@/features/panels/LayersPanel'
+import { TextPanel } from '@/features/panels/TextPanel'
+import { UploadsPanel } from '@/features/panels/UploadsPanel'
 import { useUi, type Tool } from './ui-store'
 
-const TOOLS: { id: Tool; label: string; icon: IconSvgElement; hint: string }[] = [
-  {
-    id: 'uploads',
-    label: 'Uploads',
-    icon: ImageUpload01Icon,
-    hint: 'Add your logo or artwork. JPG, PNG or SVG, up to 10 MB each.',
-  },
-  {
-    id: 'text',
-    label: 'Text',
-    icon: TextFontIcon,
-    hint: 'Add a line of text, then choose its font, size and color.',
-  },
-  {
-    id: 'color',
-    label: 'Color',
-    icon: PaintBucketIcon,
-    hint: 'Set the fabric color for one part, all the valances or the whole canopy.',
-  },
-  {
-    id: 'layers',
-    label: 'Layers',
-    icon: Layers01Icon,
-    hint: 'Everything placed on the selected part, from front to back.',
-  },
+const TOOLS: { id: Tool; label: string; icon: IconSvgElement; panel: () => ReactNode }[] = [
+  { id: 'uploads', label: 'Uploads', icon: ImageUpload01Icon, panel: UploadsPanel },
+  { id: 'text', label: 'Text', icon: TextFontIcon, panel: TextPanel },
+  { id: 'color', label: 'Color', icon: PaintBucketIcon, panel: ColorPanel },
+  { id: 'layers', label: 'Layers', icon: Layers01Icon, panel: LayersPanel },
 ]
 
 const STEP: Record<string, (i: number) => number> = {
@@ -98,10 +82,10 @@ export function ToolPanel() {
       id="tool-panel"
       role="tabpanel"
       aria-labelledby={`tool-tab-${tool.id}`}
-      className="overflow-y-auto border-r bg-white p-5 [grid-area:panel]"
+      className="overflow-y-auto border-r bg-white p-5 [scrollbar-width:thin] [grid-area:panel]"
     >
       <h2 className="text-base font-semibold">{tool.label}</h2>
-      <p className="mt-1 text-ink-muted">{tool.hint}</p>
+      <tool.panel />
     </section>
   )
 }
