@@ -127,8 +127,16 @@ export const canopyTent: ProductDefinition = {
   baseColor: '#F1B241',
   pantone: PANTONE,
   swatches: ['White', 'Black C', '185 C', '021 C', '123 C', '355 C', '300 C', '286 C', '2685 C', 'Cool Gray 7 C'],
-  // Loaded with the text tool in chunk 5.
-  fonts: ['Archivo', 'Anton', 'Bebas Neue', 'Oswald', 'Roboto Slab', 'Permanent Marker', 'Pacifico'],
+  // Self-hosted from @fontsource, imported in index.css. A font only downloads once it's used.
+  fonts: [
+    { name: 'Archivo', family: 'Archivo Variable' },
+    { name: 'Anton', family: 'Anton' },
+    { name: 'Bebas Neue', family: 'Bebas Neue' },
+    { name: 'Oswald', family: 'Oswald Variable' },
+    { name: 'Roboto Slab', family: 'Roboto Slab Variable' },
+    { name: 'Permanent Marker', family: 'Permanent Marker' },
+    { name: 'Pacifico', family: 'Pacifico' },
+  ],
   cameraViews: [
     { id: 'orbit', label: 'Orbit', position: [0.72, 0.55, 0.9] },
     { id: 'front', label: 'Front', position: [0, 0.3, 1] },

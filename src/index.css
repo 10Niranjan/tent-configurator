@@ -2,6 +2,12 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/archivo/wdth.css";
+@import "@fontsource/anton";
+@import "@fontsource/bebas-neue";
+@import "@fontsource-variable/oswald";
+@import "@fontsource-variable/roboto-slab";
+@import "@fontsource/permanent-marker";
+@import "@fontsource/pacifico";
 
 /* shadcn components carry dark: classes; we have no dark theme, so tie them
    to a class that never exists instead of the OS colour scheme. */

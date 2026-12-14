@@ -57,7 +57,8 @@ export interface ProductDefinition {
   pantone: Record<string, string>
   /** The colour chips shown first: Pantone names, or "White". */
   swatches: string[]
-  fonts: string[]
+  /** `name` is what the customer sees and what a text layer stores; `family` is the CSS font family. */
+  fonts: { name: string; family: string }[]
   cameraViews: CameraView[]
 }
 
