@@ -99,9 +99,10 @@
   .shell {
     display: grid;
     grid-template-columns: 4rem 18rem minmax(0, 1fr) 19rem;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       "top  top   top   top"
+      "rail panel stage preview"
       "rail panel stage order"
       "rail panel bar   order";
   }

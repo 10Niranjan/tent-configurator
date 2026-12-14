@@ -28,7 +28,8 @@ const INK = '#1E2A3B'
 
 const labelOf = (id: string) => canopyTent.parts.find((p) => p.id === id)?.label ?? id
 
-export function Editor2D() {
+/** `mini` is the corner preview: the whole sheet, no zoom, no names or handles. */
+export function Editor2D({ mini = false }: { mini?: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<Konva.Group>(null)
   const transformerRef = useRef<Konva.Transformer>(null)
@@ -41,7 +42,8 @@ export function Editor2D() {
   const size = useSize()
   const selectedPart = useDesign((s) => s.part)
   const selectedLayer = useDesign((s) => s.layer)
-  const zoom = useUi((s) => s.zoom)
+  const zoom = useUi((s) => (mini ? 100 : s.zoom))
+  const margin = mini ? 10 : MARGIN
   const media = useMediaVersion()
 
   useLayoutEffect(() => {
@@ -64,11 +66,11 @@ export function Editor2D() {
     [outlines, config.assets, media],
   )
 
-  const sheet = Math.max(0, Math.min(view.width, view.height) - MARGIN * 2) * (zoom / 100)
+  const sheet = Math.max(0, Math.min(view.width, view.height) - margin * 2) * (zoom / 100)
   const scale = sheet / PRINT
   const px = 1 / (scale || 1)
   // Panning stops once the sheet's edge, plus the margin, reaches the side of the view.
-  const limit = (box: number) => Math.max(0, (sheet - box) / 2 + MARGIN)
+  const limit = (box: number) => Math.max(0, (sheet - box) / 2 + margin)
   const clampPan = (x: number, y: number) => ({
     x: Math.max(-limit(view.width), Math.min(limit(view.width), x)),
     y: Math.max(-limit(view.height), Math.min(limit(view.height), y)),
@@ -115,7 +117,9 @@ export function Editor2D() {
       moveLayerToPart(found.layer.id, target, x, y)
     } else {
       const [x, y] = toPart(frames[found.partId], u, v)
-      updateLayer(found.layer.id, { x, y })
+      // Let go between parts, the layer would be clipped out of sight; keep its centre on its part.
+      const keep = done && !target ? (n: number) => Math.min(1, Math.max(0, n)) : (n: number) => n
+      updateLayer(found.layer.id, { x: keep(x), y: keep(y) })
     }
   }
 
@@ -222,7 +226,7 @@ export function Editor2D() {
             })}
 
             {partIds
-              .filter((id) => !config.parts[id]?.layers.length)
+              .filter((id) => !mini && !config.parts[id]?.layers.length)
               .map((id) => {
                 const [cx, cy] = centroid(outlines[id].points)
                 return (
@@ -298,8 +302,9 @@ export function Editor2D() {
               }),
             )}
 
-            <CropMarks px={px} />
+            {mini ? null : <CropMarks px={px} />}
             <Text
+              visible={!mini}
               listening={false}
               text={`Print layout, ${SIZES[size].label} canopy`}
               x={32 * px}
@@ -312,6 +317,7 @@ export function Editor2D() {
 
           <Transformer
             ref={transformerRef}
+            visible={!mini}
             keepRatio
             flipEnabled={false}
             enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
