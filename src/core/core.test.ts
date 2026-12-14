@@ -1,6 +1,7 @@
 // npm test. Node runs this TypeScript directly, no test framework needed.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { parseColor } from './color.ts'
 import { createConfiguration, restoreConfiguration } from './configuration.ts'
 import { partAt, partFrame, toImage, toPart } from './geometry.ts'
 import { beginGesture, endGesture, record, redo, startHistory, undo } from './history.ts'
@@ -87,4 +88,15 @@ test('saved data that no longer fits falls back to defaults', () => {
   assert.deepEqual(restored?.options, { size: 'l' })
   assert.deepEqual(Object.keys(restored?.parts ?? {}), ['roof'])
   assert.equal(restored?.parts.roof.color, '#000000')
+})
+
+test('colour fields take hex values and Pantone names', () => {
+  const pantone = { '185 C': '#E4002B', 'Process Blue C': '#0085CA' }
+  assert.equal(parseColor('#e4002b', pantone), '#E4002B')
+  assert.equal(parseColor('f00', pantone), '#FF0000')
+  assert.equal(parseColor('185', pantone), '#E4002B')
+  assert.equal(parseColor('pantone 185c', pantone), '#E4002B')
+  assert.equal(parseColor('process blue', pantone), '#0085CA')
+  assert.equal(parseColor('999 C', pantone), null)
+  assert.equal(parseColor('#12345', pantone), null)
 })
