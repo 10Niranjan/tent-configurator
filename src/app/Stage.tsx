@@ -1,9 +1,10 @@
 import { cn } from 'cn'
-import { lazy, Suspense, type ReactNode } from 'react'
-import { Editor2D } from '@/features/editor2d/Editor2D'
+import { Component, lazy, Suspense, type ReactNode } from 'react'
 import { LoadingBar } from '@/features/viewer3d/LoadingBar'
 import { useUi } from './ui-store'
 
+// Both views load on their own, so the order ticket is usable before Konva and three.js arrive.
+const Editor2D = lazy(() => import('@/features/editor2d/Editor2D').then((m) => ({ default: m.Editor2D })))
 const TentViewer = lazy(() => import('@/features/viewer3d/TentViewer'))
 
 /**
@@ -16,11 +17,13 @@ export function Stage() {
 
   return (
     <main className="contents">
-      <div aria-hidden="true" className="border-l bg-white px-4 pt-4 [grid-area:preview]">
+      <div aria-hidden="true" className="border-l bg-white px-4 pt-4 [grid-area:preview] max-md:border-t max-md:border-l-0">
         <div className="aspect-[4/3]" />
       </div>
       <View big={view === '2d'} name="Print layout" onOpen={swap}>
-        <Editor2D mini={view !== '2d'} />
+        <Suspense fallback={<LoadingBar label="Loading the print layout" />}>
+          <Editor2D mini={view !== '2d'} />
+        </Suspense>
       </View>
       <View big={view === '3d'} name="3D preview" onOpen={swap}>
         <Suspense fallback={<LoadingBar label="Loading the 3D view" />}>
@@ -41,7 +44,7 @@ function View({ big, name, onOpen, children }: { big: boolean; name: string; onO
       )}
     >
       <div className="absolute inset-0" inert={!big}>
-        {children}
+        <LoadFailed name={name}>{children}</LoadFailed>
       </div>
       {big ? null : (
         <button
@@ -57,4 +60,33 @@ function View({ big, name, onOpen, children }: { big: boolean; name: string; onO
       )}
     </section>
   )
+}
+
+// A model or code file that doesn't arrive (offline, or a deploy replaced it) would otherwise
+// blank the whole page. A reload is the only retry that works: React keeps a failed lazy import.
+class LoadFailed extends Component<{ name: string; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children
+    const { name } = this.props
+    return (
+      <div role="alert" className="grid h-full place-items-center p-4 text-center text-xs text-ink">
+        <p>
+          The {name[0].toLowerCase() + name.slice(1)} didn’t load.{' '}
+          <button
+            type="button"
+            onClick={() => location.reload()}
+            className="font-medium underline underline-offset-2 hover:text-ink-muted"
+          >
+            Reload the page
+          </button>
+        </p>
+      </div>
+    )
+  }
 }
