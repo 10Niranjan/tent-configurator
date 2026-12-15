@@ -5,14 +5,15 @@ import {
   useGLTF,
   useProgress,
 } from '@react-three/drei'
-import { Canvas, type ThreeEvent } from '@react-three/fiber'
+import { Canvas, type ThreeEvent, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { Box3, DoubleSide, Mesh, NeutralToneMapping, Vector3 } from 'three'
+import { Box3, DoubleSide, Mesh, NeutralToneMapping, PerspectiveCamera, Vector2, Vector3 } from 'three'
 import { select, useSize } from '@/app/design-store'
 import { useUi } from '@/app/ui-store'
 import { partAt } from '@/core/geometry'
 import { canopyTent, SIZE_IDS, SIZES, type SizeId } from '@/products/canopy-tent/definition'
 import { LoadingBar } from './LoadingBar'
+import { provideSnapshots } from './snapshots'
 import { useFabric } from './use-fabric'
 
 const VIEWS = Object.fromEntries(canopyTent.cameraViews.map((view) => [view.id, view.position]))
@@ -60,7 +61,7 @@ function Tent({ size, mini }: { size: SizeId; mini: boolean }) {
     })
   }, [scene])
 
-  useFabric(scene, size)
+  const showPrint = useFabric(scene, size)
 
   const fit = useMemo(() => {
     const box = new Box3().setFromObject(scene)
@@ -76,6 +77,8 @@ function Tent({ size, mini }: { size: SizeId; mini: boolean }) {
       height: extent.y,
     }
   }, [scene, size])
+
+  useSnapshots(showPrint, fit)
 
   return (
     <>
@@ -95,6 +98,59 @@ function Tent({ size, mini }: { size: SizeId; mini: boolean }) {
       <CameraRig width={fit.width} height={fit.height} enabled={!mini} />
     </>
   )
+}
+
+const SHOTS = [
+  { view: 'front', label: 'Front' },
+  { view: 'orbit', label: 'Three-quarter' },
+]
+const SHOT_WIDTH = 1200
+const SHOT_HEIGHT = 900
+
+/** Pictures for the PDF, drawn with their own camera so the customer's view doesn't move. */
+function useSnapshots(showPrint: () => () => void, fit: { width: number; height: number }) {
+  const gl = useThree((s) => s.gl)
+  const world = useThree((s) => s.scene)
+
+  useEffect(
+    () =>
+      provideSnapshots(() => {
+        const restore = showPrint()
+        const size = gl.getSize(new Vector2())
+        const ratio = gl.getPixelRatio()
+        gl.setPixelRatio(1)
+        gl.setSize(SHOT_WIDTH, SHOT_HEIGHT, false)
+
+        const camera = new PerspectiveCamera(32, SHOT_WIDTH / SHOT_HEIGHT, 0.1, 100)
+        // Framed for this tent alone, unlike the viewer, so each picture is as large as it can be.
+        const target = new Vector3(0, fit.height * 0.4, 0)
+        const distance = Math.max(fit.width, fit.height) * 2.65
+        const shots = SHOTS.map(({ view, label }) => {
+          camera.position.fromArray(VIEWS[view]).setLength(distance).add(target)
+          camera.lookAt(target)
+          gl.render(world, camera)
+          return { label, image: toJpeg(gl.domElement) }
+        })
+
+        gl.setPixelRatio(ratio)
+        gl.setSize(size.x, size.y, false)
+        restore()
+        return shots
+      }),
+    [gl, world, showPrint, fit],
+  )
+}
+
+// The canvas is see-through where the stage shows; on paper it gets a light grey behind the tent.
+function toJpeg(canvas: HTMLCanvasElement) {
+  const out = document.createElement('canvas')
+  out.width = canvas.width
+  out.height = canvas.height
+  const ctx = out.getContext('2d')!
+  ctx.fillStyle = '#E8EAED'
+  ctx.fillRect(0, 0, out.width, out.height)
+  ctx.drawImage(canvas, 0, 0)
+  return out.toDataURL('image/jpeg', 0.9)
 }
 
 // The nearest hit decides: a click that lands on the frame first doesn't select the fabric behind it.

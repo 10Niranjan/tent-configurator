@@ -1,5 +1,5 @@
 import { useThree } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { CanvasTexture, Mesh, MeshStandardMaterial, type Object3D, SRGBColorSpace } from 'three'
 import { useConfig } from '@/app/design-store'
 import { useUi } from '@/app/ui-store'
@@ -31,6 +31,17 @@ function canvasTexture(canvas: HTMLCanvasElement) {
   return texture
 }
 
+function paint(print: CanvasTexture, config: Configuration, size: SizeId) {
+  const ctx = (print.image as HTMLCanvasElement).getContext('2d')!
+  renderDesign(ctx, PRINT, config, {
+    outlines: SIZES[size].outlines,
+    image: (layer) => imageFor(config.assets, layer),
+    family: familyFor,
+    gaps: true,
+  })
+  print.needsUpdate = true
+}
+
 /**
  * Prints the design onto the tent: the flat print image becomes the fabric's color map (its
  * normal map stays, so seams and folds still show), and the underside and frame follow the
@@ -59,15 +70,7 @@ export function useFabric(scene: Object3D, size: SizeId) {
     if (frame.current) return
     frame.current = requestAnimationFrame(() => {
       frame.current = 0
-      const { config, size } = latest.current!
-      const ctx = (print.image as HTMLCanvasElement).getContext('2d')!
-      renderDesign(ctx, PRINT, config, {
-        outlines: SIZES[size].outlines,
-        image: (layer) => imageFor(config.assets, layer),
-        family: familyFor,
-        gaps: true,
-      })
-      print.needsUpdate = true
+      paint(print, latest.current!.config, latest.current!.size)
       invalidate()
     })
   }, [config, size, media, print, invalidate])
@@ -113,4 +116,17 @@ export function useFabric(scene: Object3D, size: SizeId) {
     }
     invalidate()
   }, [found, scene, baseColor, frameOption, invalidate])
+
+  // For pictures of the tent: puts the newest design on the fabric right now, even while Debug is
+  // showing the part map, and returns a function that puts things back.
+  return useCallback(() => {
+    paint(print, latest.current!.config, latest.current!.size)
+    const fabric = found.get('fabric_Mat')
+    const shown = fabric?.map ?? null
+    if (fabric) fabric.map = print
+    return () => {
+      if (fabric) fabric.map = shown
+      invalidate()
+    }
+  }, [found, print, invalidate])
 }

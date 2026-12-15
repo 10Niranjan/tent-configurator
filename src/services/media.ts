@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import type { Asset, ImageLayer } from '@/core/types'
+import { textFont } from '@/core/render'
+import type { Asset, Configuration, ImageLayer } from '@/core/types'
 import { canopyTent } from '@/products/canopy-tent/definition'
 
 // Images and fonts load in the background. Drawing code asks for what it needs and gets
@@ -49,4 +50,17 @@ export function familyFor(font: string) {
     document.fonts.load(spec).then(bump, () => {})
   }
   return family
+}
+
+/** Resolves once every font and image the design uses has loaded, for drawing it in one go. */
+export function whenMediaReady(config: Configuration) {
+  const layers = Object.values(config.parts).flatMap((part) => part.layers)
+  return Promise.all(
+    layers.map((layer) => {
+      if (layer.type === 'text') return document.fonts.load(textFont(layer, 32, familyFor(layer.font)))
+      imageFor(config.assets, layer)
+      // A file that can't be decoded draws as nothing on screen too, so it doesn't stop the rest.
+      return images.get(config.assets[layer.assetId]?.src ?? '')?.decode().catch(() => {})
+    }),
+  )
 }
