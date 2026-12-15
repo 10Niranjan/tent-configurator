@@ -13,7 +13,7 @@ export default function App() {
   useShortcuts()
   useEffect(watchShop, [])
   return (
-    <div className="shell h-dvh">
+    <div className="shell h-dvh max-md:h-auto max-md:min-h-dvh max-md:pb-[calc(4rem+env(safe-area-inset-bottom))]">
       <TopBar />
       <ToolRail />
       <ToolPanel />

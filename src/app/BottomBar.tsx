@@ -44,6 +44,8 @@ export function BottomBar() {
         ) : (
           <div className="mx-auto flex items-center gap-1">
             <IconButton label="Zoom out" icon={MinusSignIcon} onClick={() => zoomTo(zoom - ZOOM_STEP)} />
+            {/* Too fiddly at phone width; the buttons on either side do the same. */}
+            <div className="max-md:hidden">
             <ElasticSlider
               ariaLabel="Zoom"
               value={zoom}
@@ -60,6 +62,7 @@ export function BottomBar() {
               activeThickness={8}
               style={{ width: 160 }}
             />
+            </div>
             <IconButton label="Zoom in" icon={PlusSignIcon} onClick={() => zoomTo(zoom + ZOOM_STEP)} />
             <output className="w-11 text-right text-xs text-ink-muted" aria-label="Zoom level">
               {zoom}%
@@ -74,7 +77,7 @@ export function BottomBar() {
           label="Debug"
           checked={debug}
           onChange={(on) => useUi.setState({ debug: on })}
-          className="pr-2 text-xs font-medium"
+          className="pr-2 text-xs font-medium max-md:hidden"
         />
       </div>
     </WarmTooltipGroup>

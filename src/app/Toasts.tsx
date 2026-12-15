@@ -26,6 +26,8 @@ export function Toasts() {
       description={toast.description}
       duration={toast.description ? 8000 : 5000}
       closeButton
+      // Above the tool tabs on phones.
+      className="max-md:data-[inline=false]:bottom-[calc(5rem+env(safe-area-inset-bottom))]!"
       onClose={() => useUi.setState((s) => (s.toast?.id === toast.id ? { toast: null } : s))}
     />
   )

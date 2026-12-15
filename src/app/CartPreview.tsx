@@ -19,7 +19,7 @@ export function CartPreview() {
 
   return (
     <Sheet open={open} onOpenChange={openCartPreview}>
-      <SheetContent className="gap-0 bg-white data-[side=right]:sm:max-w-md">
+      <SheetContent className="gap-0 bg-white data-[side=right]:max-sm:w-full data-[side=right]:sm:max-w-md">
         <SheetHeader className="border-b p-5">
           <SheetTitle>Added to the cart preview</SheetTitle>
           <SheetDescription className="text-ink-muted">

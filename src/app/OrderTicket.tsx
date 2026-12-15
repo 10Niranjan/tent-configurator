@@ -46,7 +46,7 @@ export function OrderTicket() {
   )
 
   return (
-    <aside aria-labelledby="order-title" className="flex min-h-0 flex-col overflow-hidden border-l bg-white [grid-area:order]">
+    <aside aria-labelledby="order-title" className="flex min-h-0 flex-col overflow-hidden border-l bg-white [grid-area:order] max-md:border-l-0">
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-5 [scrollbar-width:thin]">
         <h2 id="order-title" className="text-base font-semibold">
           Your order

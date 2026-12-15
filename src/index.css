@@ -106,4 +106,13 @@
       "rail panel stage order"
       "rail panel bar   order";
   }
+  /* Phones: one column that scrolls. The view comes first, the order below it; the rail and
+     panel are pinned to the bottom edge by their own classes. */
+  @media (width < 48rem) {
+    .shell {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto min(100vw, 55svh) auto auto auto;
+      grid-template-areas: "top" "stage" "bar" "preview" "order";
+    }
+  }
 }

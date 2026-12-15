@@ -12,6 +12,8 @@ export interface Toast {
 export const useUi = create(() => ({
   view: '2d' as View,
   tool: 'uploads' as Tool,
+  /** On phones the tool panel is a sheet over the page; on wider screens it's always shown. */
+  sheet: false,
   zoom: 100,
   debug: false,
   camera: 'orbit',
