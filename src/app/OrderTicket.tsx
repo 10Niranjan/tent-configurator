@@ -73,7 +73,14 @@ export function OrderTicket() {
         </Field>
         {wallSelect('sideWalls', 'Side walls')}
         {wallSelect('halfWalls', 'Half walls')}
-        <p className="mt-2 text-xs text-ink-muted">{canopyTent.unavailable[0].reason}</p>
+        {/* The reason shows only while one side of a rule is picked, so some choices are greyed out. */}
+        {canopyTent.unavailable
+          .filter((rule) => Object.entries(rule.when).some(([key, values]) => values.includes(options[key])))
+          .map((rule) => (
+            <p key={rule.reason} className="mt-2 text-xs text-ink-muted">
+              {rule.reason}
+            </p>
+          ))}
       </div>
 
       {/* The options scroll on short screens; the total never does. */}
