@@ -8,9 +8,9 @@ production summary goes with every order.
 Built for a technical test: React 19, TypeScript, Vite, Konva for 2D, three.js through
 react-three-fiber for 3D, zustand for state, jsPDF for the summary.
 
-- `/` is the designer on its own.
-- `/embed-demo.html` is a stand-in shop product page that opens the designer in an iframe and
-  shows every message it gets back.
+- [Designer](https://tent-configurator-ruby.vercel.app/) on its own.
+- [Demo shop page](https://tent-configurator-ruby.vercel.app/embed-demo.html): a stand-in product
+  page that opens the designer in an iframe and shows every message it gets back.
 
 ## Running it
 
