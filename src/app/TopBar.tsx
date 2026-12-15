@@ -4,6 +4,7 @@ import { SIZES } from '@/products/canopy-tent/definition'
 import { embedded } from '@/services/embed'
 import { useSize } from './design-store'
 import { saveAndClose } from './shop'
+import { downloadSummary, useSummary } from './summary'
 import { useUi, type View } from './ui-store'
 
 const VIEWS = [
@@ -14,6 +15,7 @@ const VIEWS = [
 export function TopBar() {
   const view = useUi((s) => s.view)
   const size = useSize()
+  const making = useSummary((s) => s.making)
 
   return (
     <header className="grid grid-cols-[1fr_auto_1fr] items-center border-b bg-paper px-4 py-2.5 [grid-area:top]">
@@ -27,9 +29,14 @@ export function TopBar() {
         value={view}
         onChange={(value) => useUi.setState({ view: value as View })}
       />
-      <Button variant="outline" className="justify-self-end" onClick={saveAndClose}>
-        {embedded ? 'Save and close' : 'Save'}
-      </Button>
+      <div className="flex gap-2 justify-self-end">
+        <Button variant="outline" disabled={making} onClick={downloadSummary}>
+          {making ? 'Making the PDF' : 'Download PDF'}
+        </Button>
+        <Button variant="outline" onClick={saveAndClose}>
+          {embedded ? 'Save and close' : 'Save'}
+        </Button>
+      </div>
     </header>
   )
 }

@@ -1,5 +1,7 @@
+import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { openCartPreview, useCheckout } from './shop'
+import { downloadSummary, useSummary } from './summary'
 
 const money = (cents: number, currency: string) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency, maximumFractionDigits: 0 })
@@ -8,6 +10,7 @@ const money = (cents: number, currency: string) =>
 export function CartPreview() {
   const preview = useCheckout((s) => s.preview)
   const open = useCheckout((s) => s.previewOpen)
+  const making = useSummary((s) => s.making)
   if (!preview) return null
   const { request, quote } = preview
   const titleOf = (id: number) =>
@@ -57,9 +60,14 @@ export function CartPreview() {
           </details>
         </div>
 
-        <div className="flex items-baseline justify-between border-t bg-paper p-5">
-          <span className="text-ink-muted">Shopify will charge</span>
-          <span className="text-display font-semibold font-stretch-condensed">{money(quote.total, quote.currency)}</span>
+        <div className="border-t bg-paper p-5">
+          <div className="flex items-baseline justify-between">
+            <span className="text-ink-muted">Shopify will charge</span>
+            <span className="text-display font-semibold font-stretch-condensed">{money(quote.total, quote.currency)}</span>
+          </div>
+          <Button variant="outline" className="mt-3 w-full" disabled={making} onClick={downloadSummary}>
+            {making ? 'Making the PDF' : 'Download the production PDF'}
+          </Button>
         </div>
       </SheetContent>
     </Sheet>
