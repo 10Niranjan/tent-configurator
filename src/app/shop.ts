@@ -3,7 +3,7 @@ import { canopyTent, SIZES } from '@/products/canopy-tent/definition'
 import { buildCartAdd, type CartAdd } from '@/services/cart'
 import { embedded, listenToShop, shopSettings, tellShop, type FromShop } from '@/services/embed'
 import { fetchVariant, type Quote } from '@/services/pricing'
-import { adjust, saveNow, useDesign } from './design-store'
+import { adjust, saveNow, stampDesign, useDesign } from './design-store'
 import { usePrice } from './price-store'
 import { showToast } from './ui-store'
 
@@ -21,9 +21,15 @@ export const openCartPreview = (open = true) => useCheckout.setState({ previewOp
 const money = (cents: number, currency: string) =>
   (cents / 100).toLocaleString('en-US', { style: 'currency', currency, maximumFractionDigits: 0 })
 
-const newConfigId = () => `cfg_${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`
-
 let applied: Promise<void> | null = null
+
+// The shop's choices aren't an edit to undo, but a design that changes size is no longer the same design.
+const preset = (options: Record<string, string>) =>
+  adjust((config) =>
+    Object.entries(options).every(([key, value]) => config.options[key] === value)
+      ? config
+      : { ...config, id: undefined, options: { ...config.options, ...options } },
+  )
 
 /** The shop page opens the designer on the product, size or variant its customer picked. */
 function applyShopSettings() {
@@ -32,10 +38,10 @@ function applyShopSettings() {
     if (productId && productId !== canopyTent.id) {
       showToast(`This designer makes the canopy tent, not “${productId}”.`, 'The canopy tent is open instead.')
     }
-    if (size && size in SIZES) adjust((c) => ({ ...c, options: { ...c.options, size } }))
+    if (size && size in SIZES) preset({ size })
     if (!variantId) return
     const found = await fetchVariant(variantId)
-    if (found?.productId === canopyTent.id) adjust((c) => ({ ...c, options: { ...c.options, ...found.options } }))
+    if (found?.productId === canopyTent.id) preset(found.options)
     else showToast('The shop’s size and frame weren’t recognized.', 'Choose them in the order panel.')
   })().then(() => {
     const { options } = useDesign.getState().history.present
@@ -89,10 +95,8 @@ export async function addToCart() {
   if (status !== 'ready' || !quote || useCheckout.getState().status === 'adding') return
 
   // Each add is its own order line, so it gets its own id; the saved design carries the latest.
-  const configId = newConfigId()
-  adjust((c) => ({ ...c, id: configId }))
-  saveNow()
-  const config = useDesign.getState().history.present
+  const config = stampDesign(true)
+  const configId = config.id!
   const request = buildCartAdd(config, quote, configId, canopyTent)
   const summary = `${SIZES[config.options.size as keyof typeof SIZES].label} canopy, ${money(quote.total, quote.currency)}`
 

@@ -27,8 +27,13 @@ export const useSize = () => useDesign((s) => s.history.present.options.size) as
 
 const newId = () => crypto.randomUUID().slice(0, 8)
 
+// An id names one exact design (it goes on the order and the PDF), so an edit drops it. Undo
+// brings back the earlier design together with its id.
 function change(update: (config: Configuration) => Configuration) {
-  useDesign.setState((s) => ({ history: history.record(s.history, update(s.history.present)) }))
+  useDesign.setState((s) => {
+    const next = update(s.history.present)
+    return { history: history.record(s.history, next === s.history.present ? next : { ...next, id: undefined }) }
+  })
 }
 
 function changePart(config: Configuration, partId: string, update: (layers: Layer[]) => Layer[]): Configuration {
@@ -211,6 +216,20 @@ export function adjust(update: (config: Configuration) => Configuration) {
 export function saveNow(): SaveResult {
   save()
   return useDesign.getState().saved
+}
+
+/**
+ * Saves the design under an id and returns it. A design that hasn't changed since it got one keeps
+ * it, so its PDF matches its order; `fresh` asks for a new one anyway. A real backend would store
+ * the design and hand the id back; this browser's storage stands in for it.
+ */
+export function stampDesign(fresh = false): Configuration {
+  if (fresh || !useDesign.getState().history.present.id) {
+    const id = `cfg_${crypto.randomUUID().replaceAll('-', '').slice(0, 10)}`
+    adjust((config) => ({ ...config, id }))
+  }
+  saveNow()
+  return useDesign.getState().history.present
 }
 
 // Autosave. Writing a design with images in it takes a moment, so it waits for a pause in

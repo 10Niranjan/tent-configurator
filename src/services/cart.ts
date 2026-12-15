@@ -16,6 +16,9 @@ export interface CartAdd {
 
 type Priced = Extract<Quote, { ok: true }>
 
+/** Also the end of the order's PDF address, so a downloaded file can be matched to its order. */
+export const summaryFileName = (designId: string) => `tent-config-${designId}.pdf`
+
 const colorName = (hex: string, product: ProductDefinition) =>
   hex.toUpperCase() === '#FFFFFF' ? 'White' : (pantoneName(hex, product.pantone) ?? hex.toUpperCase())
 
@@ -52,7 +55,7 @@ export function buildCartAdd(config: Configuration, quote: Priced, configId: str
         ...designSummary(config, product),
         ...shared,
         // Placeholder until finished designs are uploaded to file storage.
-        _pdf_url: `https://designs.example.com/${configId}.pdf`,
+        _pdf_url: `https://designs.example.com/${summaryFileName(configId)}`,
       },
     },
   ]
