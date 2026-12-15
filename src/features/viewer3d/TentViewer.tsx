@@ -7,7 +7,7 @@ import {
 } from '@react-three/drei'
 import { Canvas, type ThreeEvent, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { Box3, DoubleSide, Mesh, NeutralToneMapping, PerspectiveCamera, Vector2, Vector3 } from 'three'
+import { Box3, DoubleSide, Mesh, NeutralToneMapping, type Object3D, PerspectiveCamera, Vector2, Vector3 } from 'three'
 import { select, useSize } from '@/app/design-store'
 import { useUi } from '@/app/ui-store'
 import { partAt } from '@/core/geometry'
@@ -79,6 +79,7 @@ function Tent({ size, mini }: { size: SizeId; mini: boolean }) {
   }, [scene, size])
 
   useSnapshots(showPrint, fit)
+  useSettle(scene, fit.height)
 
   return (
     <>
@@ -98,6 +99,39 @@ function Tent({ size, mini }: { size: SizeId; mini: boolean }) {
       <CameraRig width={fit.width} height={fit.height} enabled={!mini} />
     </>
   )
+}
+
+let settled = false
+
+/**
+ * The app's one unprompted motion: the first time a tent appears, its canopy drops onto the
+ * frame. Size changes and reduced motion skip it.
+ */
+function useSettle(scene: Object3D, height: number) {
+  const invalidate = useThree((s) => s.invalidate)
+
+  useLayoutEffect(() => {
+    const fabric = scene.getObjectByName('fabric')
+    if (settled || !fabric || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const rest = fabric.position.y
+    const drop = height * 0.35
+    const begin = performance.now()
+    let frame = 0
+    const step = (now: number) => {
+      const t = Math.min((now - begin) / 700, 1)
+      fabric.position.y = rest + drop * (1 - t) ** 3
+      invalidate()
+      if (t < 1) frame = requestAnimationFrame(step)
+      // Marked only once it lands, so StrictMode's first, cancelled run doesn't use it up.
+      else settled = true
+    }
+    fabric.position.y = rest + drop
+    frame = requestAnimationFrame(step)
+    return () => {
+      cancelAnimationFrame(frame)
+      fabric.position.y = rest
+    }
+  }, [scene, height, invalidate])
 }
 
 const SHOTS = [
