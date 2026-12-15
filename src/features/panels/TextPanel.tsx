@@ -47,7 +47,7 @@ export function TextPanel() {
       {layer && found ? (
         <TextSettings layer={layer} index={found.index} count={config.parts[found.partId].layers.length} />
       ) : (
-        <p className="mt-4 text-xs text-ink-muted">Select text on the sheet to change it. Double-click it to edit the wording.</p>
+        <p className="mt-4 text-xs text-ink-muted">Select text on the sheet to change it. Double-click or double-tap it to edit the wording.</p>
       )}
     </>
   )

@@ -105,6 +105,12 @@ export function Editor2D({ mini = false }: { mini?: boolean }) {
     useUi.setState({ colorTarget: null, tool: type === 'text' ? 'text' : 'uploads' })
   }
 
+  const editWording = (type: 'image' | 'text') => {
+    if (type !== 'text') return
+    useUi.setState({ tool: 'text', sheet: true })
+    requestAnimationFrame(() => document.getElementById('text-wording')?.focus())
+  }
+
   // A drag moves the layer within its part as it goes; letting go over another part moves it there.
   const dragLayer = (node: Konva.Node, done: boolean) => {
     const found = findLayer(useDesign.getState().history.present, node.id())
@@ -286,11 +292,8 @@ export function Editor2D({ mini = false }: { mini?: boolean }) {
                       setHovered((h) => (h === layer.id ? null : h))
                       setCursor('')
                     }}
-                    onDblClick={() => {
-                      if (layer.type !== 'text') return
-                      useUi.setState({ tool: 'text' })
-                      requestAnimationFrame(() => document.getElementById('text-wording')?.focus())
-                    }}
+                    onDblClick={() => editWording(layer.type)}
+                    onDblTap={() => editWording(layer.type)}
                     onDragStart={beginGesture}
                     onDragMove={(e) => dragLayer(e.target, false)}
                     onDragEnd={(e) => {
